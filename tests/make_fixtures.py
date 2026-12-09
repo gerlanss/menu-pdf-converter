@@ -1,7 +1,7 @@
-"""Gera os PDFs sintéticos de teste em tests/fixtures/.
+"""Generates the synthetic test PDFs in tests/fixtures/.
 
-Uso: python tests/make_fixtures.py
-Requer: reportlab (requirements-dev.txt)
+Usage: python tests/make_fixtures.py
+Requires: reportlab (requirements-dev.txt)
 """
 
 from pathlib import Path
@@ -27,7 +27,7 @@ def _pdf(caminho: Path, linhas: list[str]) -> None:
 def main() -> None:
     FIXTURES.mkdir(parents=True, exist_ok=True)
 
-    # Fixture 1: 2 categorias, preços em R$ (formato brasileiro).
+    # Fixture 1: 2 categories, prices in R$ (Brazilian format).
     _pdf(FIXTURES / "cardapio_2_categorias.pdf", [
         "Lanchonete do Zé",
         "Lanches",
@@ -39,7 +39,7 @@ def main() -> None:
         "Suco de laranja 500 ml R$ 8,50",
     ])
 
-    # Fixture 2: item sem preço + formatos diferentes de preço.
+    # Fixture 2: item without a price + different price formats.
     _pdf(FIXTURES / "cardapio_sem_preco.pdf", [
         "Restaurante Sabor Caseiro",
         "Pratos",
@@ -51,7 +51,7 @@ def main() -> None:
         "Pizza de calabresa R$ 45,00",
     ])
 
-    print(f"Fixtures geradas em {FIXTURES}")
+    print(f"Fixtures generated in {FIXTURES}")
 
 
 if __name__ == "__main__":

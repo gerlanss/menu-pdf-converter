@@ -1,11 +1,11 @@
-"""Conversor de cardápio em PDF (texto) para JSON estruturado (Pedizzo).
+"""Menu PDF (text) to structured JSON converter (Pedizzo).
 
-Uso:
+Usage:
     python converter.py cardapio.pdf -o cardapio.json
-    python converter.py cardapio.pdf            # imprime o JSON no stdout
+    python converter.py cardapio.pdf            # prints the JSON to stdout
 
-Limitação conhecida: só funciona com PDFs que contêm texto embutido.
-PDFs escaneados (imagem/foto) precisam de OCR, que NÃO está implementado.
+Known limitation: only works with PDFs that contain embedded text.
+Scanned PDFs (image/photo) need OCR, which is NOT implemented.
 """
 
 from __future__ import annotations
@@ -20,14 +20,14 @@ try:
     from pypdf import PdfReader
 except ImportError:  # pragma: no cover
     sys.stderr.write(
-        "Erro: a biblioteca 'pypdf' não está instalada.\n"
-        "Instale com: pip install -r requirements.txt\n"
+        "Error: the 'pypdf' library is not installed.\n"
+        "Install it with: pip install -r requirements.txt\n"
     )
     raise
 
 CATEGORIA_PADRAO = "geral"
 
-# Categorias comuns de cardápio (comparação sem acento / minúsculas).
+# Common menu categories (compared without accents / lowercase).
 CATEGORIAS_CONHECIDAS = {
     "lanches", "bebidas", "pizzas", "porcoes", "porções", "sobremesas",
     "entradas", "pratos", "pratos principais", "salgados", "doces",
@@ -40,7 +40,7 @@ CATEGORIAS_CONHECIDAS = {
     "ofertas", "montar pizza", "adicionais", "extras", "molhos",
 }
 
-# Preço no fim da linha: "R$ 25,90", "R$25,90", "25,90", "25.90", "1.250,00".
+# Price at the end of the line: "R$ 25,90", "R$25,90", "25,90", "25.90", "1.250,00".
 _PRECO_RE = re.compile(
     r"(?:R\$\s*)?(\d{1,3}(?:\.\d{3})*,\d{2}|\d+,\d{2}|\d+\.\d{2}|\d+)\s*$"
 )
@@ -56,7 +56,7 @@ def _sem_acento(texto: str) -> str:
 
 
 def parse_preco(texto: str) -> float:
-    """Converte '25,90' / '1.250,00' / '25.90' para float."""
+    """Converts '25,90' / '1.250,00' / '25.90' to float."""
     texto = texto.strip().replace("R$", "").strip()
     if "," in texto and "." in texto:
         texto = texto.replace(".", "").replace(",", ".")
@@ -66,12 +66,12 @@ def parse_preco(texto: str) -> float:
 
 
 def extrair_preco(linha: str) -> tuple[str, float | None]:
-    """Separa nome e preço de uma linha. Retorna (nome, preco ou None)."""
+    """Splits a line into name and price. Returns (name, price or None)."""
     match = _PRECO_RE.search(linha)
     if not match:
         return linha.strip(), None
     nome = linha[: match.start()].strip()
-    # Remove separadores entre nome e preço: "X-Burger ..... 25,90".
+    # Removes separators between name and price: "X-Burger ..... 25,90".
     nome = re.sub(r"[\s.\-–—:]+$", "", nome).strip()
     try:
         return nome, parse_preco(match.group(1))
@@ -80,7 +80,7 @@ def extrair_preco(linha: str) -> tuple[str, float | None]:
 
 
 def _eh_categoria(linha: str, primeira_linha: bool) -> bool:
-    """Decide se a linha é um título de seção (categoria)."""
+    """Decides whether the line is a section heading (category)."""
     if not linha or len(linha) > 40:
         return False
     if _PRECO_RE.search(linha):
@@ -90,7 +90,7 @@ def _eh_categoria(linha: str, primeira_linha: bool) -> bool:
         return True
     if linha.rstrip().endswith(":"):
         return True
-    # Título em CAIXA ALTA (ex.: "LANCHES"), sem dígitos.
+    # ALL-CAPS heading (e.g. "LANCHES"), no digits.
     if (
         linha == linha.upper()
         and any(c.isalpha() for c in linha)
@@ -102,7 +102,7 @@ def _eh_categoria(linha: str, primeira_linha: bool) -> bool:
 
 
 def _eh_descricao(linha: str) -> bool:
-    """Linha de descrição: começa minúscula ou é uma frase longa."""
+    """Description line: starts lowercase or is a long sentence."""
     if not linha:
         return False
     return linha[0].islower() or len(linha) > 60
@@ -117,7 +117,7 @@ def extrair_texto_pdf(caminho: Path) -> str:
 
 
 def converter_texto(texto: str) -> dict:
-    """Converte o texto extraído do PDF para a estrutura JSON do Pedizzo."""
+    """Converts the text extracted from the PDF to the Pedizzo JSON structure."""
     linhas = [ln.strip() for ln in texto.splitlines()]
     linhas = [ln for ln in linhas if ln]
 
@@ -137,13 +137,13 @@ def converter_texto(texto: str) -> dict:
 
     primeiro_conteudo = True
     for linha in linhas:
-        # Primeira linha do documento costuma ser o nome do restaurante.
+        # The first line of the document is usually the restaurant name.
         if primeiro_conteudo:
             primeiro_conteudo = False
             if not _eh_categoria(linha, primeira_linha=True) and not _PRECO_RE.search(linha):
-                # Título do estabelecimento: ignora, salvo se for um item
-                # sem preço logo no início (ex.: PDF sem título).
-                # Heurística: se a próxima linha for categoria/item, é título.
+                # Establishment name: ignore, unless it is an item
+                # without a price right at the start (e.g. PDF without a title).
+                # Heuristic: if the next line is a category/item, it is a title.
                 continue
         if _eh_categoria(linha, primeira_linha=False):
             garantir_categoria(linha.rstrip(":").strip())
@@ -151,7 +151,7 @@ def converter_texto(texto: str) -> dict:
 
         nome, preco = extrair_preco(linha)
         if preco is not None:
-            # "Nome - descrição R$ 25,90": separa descrição embutida.
+            # "Nome - descrição R$ 25,90": splits out the embedded description.
             descricao = ""
             if " - " in nome:
                 nome, descricao = (p.strip() for p in nome.split(" - ", 1))
@@ -162,9 +162,9 @@ def converter_texto(texto: str) -> dict:
             )
             continue
 
-        # Linha sem preço.
+        # Line without a price.
         if atual is not None and atual["itens"] and _eh_descricao(linha):
-            # Descrição do item anterior.
+            # Description of the previous item.
             anterior = atual["itens"][-1]
             anterior["descricao"] = (
                 f"{anterior['descricao']} {linha}".strip()
@@ -172,47 +172,47 @@ def converter_texto(texto: str) -> dict:
                 else linha
             )
             continue
-        # Item sem preço (ex.: "Preço sob consulta").
+        # Item without a price (e.g. "Preço sob consulta").
         if len(linha) <= 60:
             if atual is None:
                 garantir_categoria(CATEGORIA_PADRAO)
             atual["itens"].append({"nome": linha, "preco": None, "descricao": ""})
-        # Linhas longas sem preço e sem item anterior são ignoradas
-        # (rodapé, endereço, observações etc.).
+        # Long lines without a price and without a previous item are ignored
+        # (footer, address, notes, etc.).
 
     return {"categorias": [c for c in categorias if c["itens"]]}
 
 
 def converter_pdf(caminho_pdf: Path) -> dict:
     if not caminho_pdf.exists():
-        raise FileNotFoundError(f"Arquivo não encontrado: {caminho_pdf}")
+        raise FileNotFoundError(f"File not found: {caminho_pdf}")
     texto = extrair_texto_pdf(caminho_pdf)
     if not texto.strip():
         raise ValueError(
-            "Não foi possível extrair texto deste PDF. "
-            "Ele pode ser uma imagem/foto escaneada — OCR não é suportado."
+            "Could not extract text from this PDF. "
+            "It may be a scanned image/photo — OCR is not supported."
         )
     return converter_texto(texto)
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
-        description="Converte cardápio em PDF (texto) para JSON estruturado (Pedizzo)."
+        description="Converts a menu PDF (text) to structured JSON (Pedizzo)."
     )
-    parser.add_argument("pdf", type=Path, help="Arquivo PDF do cardápio")
+    parser.add_argument("pdf", type=Path, help="Menu PDF file")
     parser.add_argument("-o", "--output", type=Path, default=None,
-                        help="Arquivo JSON de saída (padrão: stdout)")
+                        help="Output JSON file (default: stdout)")
     parser.add_argument("--indent", type=int, default=2,
-                        help="Indentação do JSON (padrão: 2)")
+                        help="JSON indentation (default: 2)")
     args = parser.parse_args(argv)
 
     try:
         resultado = converter_pdf(args.pdf)
     except FileNotFoundError as e:
-        print(f"Erro: {e}", file=sys.stderr)
+        print(f"Error: {e}", file=sys.stderr)
         return 1
     except ValueError as e:
-        print(f"Erro: {e}", file=sys.stderr)
+        print(f"Error: {e}", file=sys.stderr)
         return 1
 
     saida = json.dumps(resultado, ensure_ascii=False, indent=args.indent)
@@ -220,8 +220,8 @@ def main(argv: list[str] | None = None) -> int:
         args.output.write_text(saida + "\n", encoding="utf-8")
         n_itens = sum(len(c["itens"]) for c in resultado["categorias"])
         print(
-            f"OK: {n_itens} ite{'ns' if n_itens != 1 else 'm'} em "
-            f"{len(resultado['categorias'])} categoria(s) -> {args.output}",
+            f"OK: {n_itens} item{'s' if n_itens != 1 else ''} in "
+            f"{len(resultado['categorias'])} categor(ies) -> {args.output}",
             file=sys.stderr,
         )
     else:

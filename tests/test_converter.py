@@ -1,6 +1,6 @@
-"""Testes do conversor com PDFs sintéticos (tests/fixtures/).
+"""Converter tests with synthetic PDFs (tests/fixtures/).
 
-Uso: python -m unittest discover -s tests -v
+Usage: python -m unittest discover -s tests -v
 """
 
 import json
@@ -61,14 +61,14 @@ class TestConverterSemPreco(unittest.TestCase):
         por_cat = _itens_por_categoria(resultado)
 
         pratos = {i["nome"]: i for i in por_cat["Pratos"]}
-        # Preço com ponto decimal (25.90, sem R$).
+        # Price with a decimal point (25.90, no R$).
         self.assertEqual(pratos["Feijoada completa"]["preco"], 25.90)
-        # Item sem preço: preco None, e a linha seguinte vira descrição.
+        # Item without a price: preco None, and the next line becomes the description.
         self.assertIsNone(pratos["Lasanha bolonhesa"]["preco"])
         self.assertEqual(
             pratos["Lasanha bolonhesa"]["descricao"], "pão de alho e salada"
         )
-        # "R$18,75" sem espaço.
+        # "R$18,75" without a space.
         self.assertEqual(pratos["Strogonoff de frango"]["preco"], 18.75)
 
         pizzas = {i["nome"]: i for i in por_cat["Pizzas"]}
